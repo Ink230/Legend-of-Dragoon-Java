@@ -113,6 +113,7 @@ import legend.game.modding.events.battle.EnemyRewardsEvent;
 import legend.game.modding.events.battle.LoadDeffEvent;
 import legend.game.modding.events.battle.LoadEnemyEvent;
 import legend.game.modding.events.battle.MonsterStatsEvent;
+import legend.game.modding.events.battle.SpellStatsEvent;
 import legend.game.scripting.FlowControl;
 import legend.game.scripting.Param;
 import legend.game.scripting.RunningScript;
@@ -8392,7 +8393,9 @@ public class Battle extends EngineState<Battle> {
   public void initPlayerBattleEntityStats(final PlayerBattleEntity player) {
     player.spells.clear();
     for(final RegistryId spellId : player.character.getUnlockedSpells()) {
-      player.spells.add(REGISTRIES.spells.getEntry(spellId).get());
+      final SpellStats0c spell = REGISTRIES.spells.getEntry(spellId).get();
+      final SpellStatsEvent spellStatsEvent = EVENTS.postEvent(new SpellStatsEvent(player.character, spell));
+      player.spells.add(spellStatsEvent.spell);
     }
 
     //LAB_800ef400
