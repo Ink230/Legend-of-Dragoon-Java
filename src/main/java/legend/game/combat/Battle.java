@@ -21,6 +21,7 @@ import legend.core.renderer.Translucency;
 import legend.core.tags.Tag;
 import legend.core.tags.IntTag;
 import legend.core.tags.MapTag;
+import legend.core.tags.Tag;
 import legend.game.EngineState;
 import legend.game.Scus94491BpeSegment;
 import legend.game.additions.Addition;
