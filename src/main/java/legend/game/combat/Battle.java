@@ -102,6 +102,7 @@ import legend.game.combat.types.StageDeffThing08;
 import legend.game.combat.ui.BattleAction;
 import legend.game.combat.ui.BattleActionTickFlowControl;
 import legend.game.combat.ui.BattleHud;
+import legend.game.combat.ui.CharSwapListMenu;
 import legend.game.combat.ui.BattleMenuStruct58;
 import legend.game.inventory.Equipment;
 import legend.game.inventory.EquipmentAttackType;
@@ -114,6 +115,7 @@ import legend.game.modding.events.battle.BattleEndedEvent;
 import legend.game.modding.events.battle.BattleEntityTurnEvent;
 import legend.game.modding.events.battle.BattleMusicEvent;
 import legend.game.modding.events.battle.BattleStartedEvent;
+import legend.game.modding.events.battle.BattleSwapEvent;
 import legend.game.modding.events.battle.CombatantModelLoadedEvent;
 import legend.game.modding.events.battle.EnemyRewardsEvent;
 import legend.game.modding.events.battle.LoadDeffEvent;
@@ -614,6 +616,7 @@ public class Battle extends EngineState<Battle> {
   public final SoundFile attackSounds = addSoundFile("Attack SFX");
 
   public final Map<CharacterData2c, PlayerBattleEntity> charSwapBentCache = new HashMap<>();
+  private PlayerBattleEntity rotationPlayer;
 
   private record DeclarativeSpellCast(int turnCount, int attackerIndex, RegistryId spellId) { }
   private record DeclarativeSpellResult(int damage, int specialEffects) { }
@@ -2373,6 +2376,12 @@ public class Battle extends EngineState<Battle> {
       this.currentTurnBent_800c66c8.clearFlag(FLAG_RELOAD_BATTLE_ACTIONS);
       this.hud.battleMenu_800c6c34.currentAction = null;
 
+      // At this point no combatant script is still executing a turn. Service one swap per
+      // loading cycle, before defeat is decided, so a living reserve can replace the last KO.
+      if(this.tryBetweenTurnSwap()) {
+        return;
+      }
+
       if(battleState_8006e398.hasAlivePlayers()) {
         //LAB_800c7c98
         this.forcedTurnBent_800c66bc = battleState_8006e398.getForcedTurnBent();
@@ -2389,6 +2398,9 @@ public class Battle extends EngineState<Battle> {
           if(battleState_8006e398.hasAliveMonsters()) { // Monsters alive, calculate next bent turn
             //LAB_800c7d3c
             this.currentTurnBent_800c66c8 = battleState_8006e398.getCurrentTurnBent();
+            if(this.currentTurnBent_800c66c8.innerStruct_00 instanceof final PlayerBattleEntity player) {
+              this.rotationPlayer = player;
+            }
             this.currentTurnBent_800c66c8.setFlag(FLAG_RELOAD_BATTLE_ACTIONS).setFlag(FLAG_CURRENT_TURN);
 
             LOGGER.info(BATTLE, "Bent %s (%s) turn start", this.currentTurnBent_800c66c8.innerStruct_00.getName(), this.currentTurnBent_800c66c8.name);
@@ -2412,6 +2424,38 @@ public class Battle extends EngineState<Battle> {
     }
 
     //LAB_800c7d98
+  }
+
+  private boolean tryBetweenTurnSwap() {
+    final PlayerBattleEntity previous = this.rotationPlayer;
+    this.rotationPlayer = null;
+    if(this.hud.listMenu_800c6b60 != null || this.countCombatUiFilesLoaded_800c6cf4 != 6
+      || !battleState_8006e398.hasAliveMonsters() || battleState_8006e398.getForcedTurnBent() != null
+      || battleState_8006e398._54c != 0 || battleState_8006e398.globalMenuBlocks_510 != 0
+      || encounter == LodEncounters.ENCOUNTER_TRAINING.get()) {
+      return false;
+    }
+
+    for(final ScriptState<PlayerBattleEntity> state : battleState_8006e398.playerBents_e40) {
+      if(state.hasFlag(FLAG_DEAD) && this.trySwap(state.innerStruct_00, BattleSwapEvent.Reason.DEATH)) {
+        return true;
+      }
+    }
+
+    return previous != null && previous == this.currentTurnBent_800c66c8.innerStruct_00
+      && !this.currentTurnBent_800c66c8.hasFlag(FLAG_DEAD)
+      && this.trySwap(previous, BattleSwapEvent.Reason.TURN_END);
+  }
+
+  private boolean trySwap(final PlayerBattleEntity player, final BattleSwapEvent.Reason reason) {
+    final BattleSwapEvent event = CharSwapListMenu.requestSwap(player, reason);
+    if(event.disabled || !event.candidates.contains(event.replacement)) {
+      return false;
+    }
+
+    this.hud.initListMenu(player, 3);
+    ((CharSwapListMenu)this.hud.listMenu_800c6b60).selectReplacement(event);
+    return true;
   }
 
   public void allCharactersDead() {

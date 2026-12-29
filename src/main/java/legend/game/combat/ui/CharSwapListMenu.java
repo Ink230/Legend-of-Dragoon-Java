@@ -11,6 +11,8 @@ import legend.game.i18n.I18n;
 import legend.game.inventory.screens.FontOptions;
 import legend.game.inventory.screens.HorizontalAlign;
 import legend.game.inventory.screens.TextColour;
+import legend.game.modding.events.battle.BattleSwapCompletedEvent;
+import legend.game.modding.events.battle.BattleSwapEvent;
 import legend.game.scripting.RunningScript;
 import legend.game.scripting.ScriptState;
 import legend.game.ui.UiBox;
@@ -19,7 +21,9 @@ import legend.game.unpacker.Loader;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static legend.core.GameEngine.CONFIG;
+import static legend.core.GameEngine.EVENTS;
 import static legend.game.Scus94491BpeSegment_8006.battleState_8006e398;
+import static legend.game.Scus94491BpeSegment_800b.encounter;
 import static legend.game.Scus94491BpeSegment_800b.gameState_800babc8;
 import static legend.game.Text.renderText;
 import static legend.game.characters.CharacterData2c.CANT_REMOVE;
@@ -43,6 +47,8 @@ public class CharSwapListMenu extends ListMenu {
   private int oldPlayerSlot;
 
   private CombatantStruct1a8 loadingCombatant;
+  private BattleSwapEvent.Reason reason = BattleSwapEvent.Reason.VOLUNTARY;
+  private int pendingIndex = -1;
 
   private final ListPosition lastPosition;
   private final Runnable onClose;
@@ -65,6 +71,32 @@ public class CharSwapListMenu extends ListMenu {
     }
 
     return !getUsableCharacterList().isEmpty();
+  }
+
+  public static BattleSwapEvent requestSwap(final PlayerBattleEntity player, final BattleSwapEvent.Reason reason) {
+    final IntList candidates = getUsableCharacterList();
+    if(player.isDragoon() || !canUseCharSwap(player) || player.extendedConditions.menuBlockFlag_18 != 0) {
+      candidates.clear();
+    } else {
+      candidates.removeIf((int index) -> {
+        final CharacterData2c character = gameState_800babc8.charData_32c.get(index);
+        final PlayerBattleEntity cached = player.battle.charSwapBentCache.get(character);
+        return (cached == null ? character.stats : cached.stats).getStat(HP_STAT.get()).getCurrent() <= 0;
+      });
+    }
+
+    return EVENTS.postEvent(new BattleSwapEvent(player.battle, encounter, reason, player, candidates));
+  }
+
+  /** Defer removal until the battle script invoking the command has yielded. */
+  public void selectReplacement(final BattleSwapEvent event) {
+    if(!event.candidates.contains(event.replacement) || !this.characters.contains(event.replacement)) {
+      throw new IllegalArgumentException("Invalid reserve character " + event.replacement);
+    }
+    this.reason = event.reason;
+    this.pendingIndex = this.characters.indexOf(event.replacement);
+    this.flags_02 = 0;
+    this.hud.battle.combatDisabled_800c66b9 = true;
   }
 
   public static IntList getUsableCharacterList() {
@@ -131,8 +163,7 @@ public class CharSwapListMenu extends ListMenu {
   }
 
   public int removePlayer() {
-    //noinspection unchecked
-    final ScriptState<PlayerBattleEntity> removedState = (ScriptState<PlayerBattleEntity>)this.hud.battle.currentTurnBent_800c66c8;
+    final ScriptState<PlayerBattleEntity> removedState = this.player_08.getState();
     this.hud.battle.charSwapBentCache.put(removedState.innerStruct_00.character, removedState.innerStruct_00);
 
     final int removedScriptStateId = removedState.index;
@@ -172,6 +203,10 @@ public class CharSwapListMenu extends ListMenu {
     battleState_8006e398.allBents_e0c.set(this.oldBentSlot, state);
     bent.allBentSlot_274 = this.oldBentSlot;
     bent.typeBentSlot_276 = this.oldPlayerSlot;
+    if(this.hud.battle.currentTurnBent_800c66c8.innerStruct_00 == this.player_08) {
+      this.hud.battle.currentTurnBent_800c66c8 = state;
+    }
+    battleState_8006e398.cacheLivingBents();
 
     this.loadingCombatant = this.hud.battle.getCombatant(addedCombatantSlot);
     this.hud.battle.loadCombatantTmdAndAnims(this.loadingCombatant);
@@ -186,6 +221,13 @@ public class CharSwapListMenu extends ListMenu {
 
   @Override
   public void tick() {
+    if(this.pendingIndex >= 0) {
+      this.onUse(this.pendingIndex);
+      this.pendingIndex = -1;
+      this.menuState_00 = 10;
+      return;
+    }
+
     // This whole switch is just to delay battle until assets finish loading
     switch(this.menuState_00) {
       case 6 -> {
@@ -220,6 +262,8 @@ public class CharSwapListMenu extends ListMenu {
         this.hud.battle.combatDisabled_800c66b9 = false;
         this.delete();
         this.onClose.run();
+        final PlayerBattleEntity incoming = battleState_8006e398.playerBents_e40.get(this.oldPlayerSlot).innerStruct_00;
+        EVENTS.postEvent(new BattleSwapCompletedEvent(this.hud.battle, encounter, this.reason, incoming));
         return;
       }
     }
