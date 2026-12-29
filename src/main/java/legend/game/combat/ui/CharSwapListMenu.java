@@ -74,6 +74,10 @@ public class CharSwapListMenu extends ListMenu {
   }
 
   public static BattleSwapEvent requestSwap(final PlayerBattleEntity player, final BattleSwapEvent.Reason reason) {
+    return EVENTS.postEvent(new BattleSwapEvent(player.battle, encounter, reason, player, getLivingCandidates(player)));
+  }
+
+  public static IntList getLivingCandidates(final PlayerBattleEntity player) {
     final IntList candidates = getUsableCharacterList();
     if(player.isDragoon() || !canUseCharSwap(player) || player.extendedConditions.menuBlockFlag_18 != 0) {
       candidates.clear();
@@ -85,7 +89,7 @@ public class CharSwapListMenu extends ListMenu {
       });
     }
 
-    return EVENTS.postEvent(new BattleSwapEvent(player.battle, encounter, reason, player, candidates));
+    return candidates;
   }
 
   /** Defer removal until the battle script invoking the command has yielded. */
