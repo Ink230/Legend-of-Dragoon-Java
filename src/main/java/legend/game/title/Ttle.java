@@ -24,9 +24,9 @@ import legend.core.renderer.Obj;
 import legend.core.renderer.QuadBuilder;
 import legend.core.renderer.QueuedModelStandard;
 import legend.core.renderer.QueuedModelTmd;
-import legend.core.renderer.SubmapWidescreenMode;
 import legend.core.renderer.Texture;
 import legend.core.renderer.Translucency;
+import legend.core.renderer.WidescreenMode;
 import legend.core.tags.Tag;
 import legend.game.EngineState;
 import legend.game.i18n.I18n;
@@ -88,8 +88,6 @@ import static legend.game.FullScreenEffects.startFadeEffect;
 import static legend.game.Graphics.GsGetLw;
 import static legend.game.Graphics.GsInitCoordinate2;
 import static legend.game.Graphics.GsSetRefView2L;
-import static legend.game.Graphics.lightColourMatrix_800c3508;
-import static legend.game.Graphics.lightDirectionMatrix_800c34e8;
 import static legend.game.Graphics.resizeDisplay;
 import static legend.game.Graphics.setProjectionPlaneDistance;
 import static legend.game.Graphics.vsyncMode_8007a3b8;
@@ -107,7 +105,6 @@ import static legend.game.modding.coremod.CoreMod.INPUT_ACTION_MENU_DOWN;
 import static legend.game.modding.coremod.CoreMod.INPUT_ACTION_MENU_UP;
 import static legend.game.modding.coremod.CoreMod.INPUT_ACTION_TITLE_CONVERT_MEMCARD;
 import static legend.game.modding.coremod.CoreMod.INPUT_ACTION_TITLE_UPDATE;
-import static legend.game.modding.coremod.CoreMod.LEGACY_WIDESCREEN_MODE_CONFIG;
 import static legend.game.modding.coremod.CoreMod.REDUCE_MOTION_FLASHING_CONFIG;
 import static legend.game.sound.Audio.FUN_8001aa90;
 import static legend.game.sound.Audio.loadMusicPackage;
@@ -212,11 +209,6 @@ public class Ttle extends EngineState<Ttle> {
   @Override
   public void readSaveData(final GameState52c gameState, final Tag tag) {
 
-  }
-
-  @Override
-  public RenderMode getRenderMode() {
-    return RenderMode.LEGACY;
   }
 
   @Override
@@ -740,18 +732,18 @@ public class Ttle extends EngineState<Ttle> {
       final float scaleX;
       final float scaleY;
 
-      if(CONFIG.getConfig(CoreMod.LEGACY_WIDESCREEN_MODE_CONFIG.get()) == SubmapWidescreenMode.EXPANDED) {
-        scaleX = w / RENDERER.getNativeWidth();
-        scaleY = h / RENDERER.getNativeHeight();
-        left = (window.getWidth() - w) / 2;
-        top = (window.getHeight() - h) / 2;
-      } else {
+      if(CONFIG.getConfig(CoreMod.WIDESCREEN_MODE_CONFIG.get()) == WidescreenMode.STRETCHED) {
         scaleX = 1.0f;
         scaleY = 1.0f;
         left = 0.0f;
         top = 0.0f;
         x = x / window.getWidth() * RENDERER.getNativeWidth();
         y = y / window.getHeight() * RENDERER.getNativeHeight();
+      } else {
+        scaleX = w / RENDERER.getNativeWidth();
+        scaleY = h / RENDERER.getNativeHeight();
+        left = (window.getWidth() - w) / 2;
+        top = (window.getHeight() - h) / 2;
       }
 
       if(this.menuLoadingStage == 3) {
@@ -829,18 +821,18 @@ public class Ttle extends EngineState<Ttle> {
         final float scaleX;
         final float scaleY;
 
-        if(CONFIG.getConfig(CoreMod.LEGACY_WIDESCREEN_MODE_CONFIG.get()) == SubmapWidescreenMode.EXPANDED) {
-          scaleX = w / RENDERER.getNativeWidth();
-          scaleY = h / RENDERER.getNativeHeight();
-          left = (window.getWidth() - w) / 2;
-          top = (window.getHeight() - h) / 2;
-        } else {
+        if(CONFIG.getConfig(CoreMod.WIDESCREEN_MODE_CONFIG.get()) == WidescreenMode.STRETCHED) {
           scaleX = 1.0f;
           scaleY = 1.0f;
           left = 0.0f;
           top = 0.0f;
           x = x / window.getWidth() * RENDERER.getNativeWidth();
           y = y / window.getHeight() * RENDERER.getNativeHeight();
+        } else {
+          scaleX = w / RENDERER.getNativeWidth();
+          scaleY = h / RENDERER.getNativeHeight();
+          left = (window.getWidth() - w) / 2;
+          top = (window.getHeight() - h) / 2;
         }
 
         if(this.menuState_800c672c < 3) {
@@ -1368,9 +1360,8 @@ public class Ttle extends EngineState<Ttle> {
       RENDERER.queueModel(this._800c66d0.dobj2s_00[i].tmd_08.getObj(), lw, QueuedModelTmd.class)
         .monochrome(this.flameColour / 128.0f)
         .screenspaceOffset(8.0f, 0.0f)
-        .lightDirection(lightDirectionMatrix_800c34e8)
-        .lightColour(lightColourMatrix_800c3508)
-        .backgroundColour(GTE.backgroundColour);
+        .standardLighting()
+      ;
     }
 
     //LAB_800cb904
@@ -1408,26 +1399,10 @@ public class Ttle extends EngineState<Ttle> {
     //LAB_800cba90
     final int colour = rsin(this.logoFlashColour) * 160 >> 12;
 
-    if(CONFIG.getConfig(LEGACY_WIDESCREEN_MODE_CONFIG.get()) == SubmapWidescreenMode.FORCED_4_3) {
-      final float expectedWidth = RENDERER.getNativeWidth();
-      final float actualWidth = RENDERER.getNativeHeight() * RENDERER.getRenderAspectRatio();
-      final float offset = (actualWidth - expectedWidth) / 2.0f;
-
-      this.flashTransforms
-        .translation(-offset, 0.0f, 30.0f)
-        .scale(actualWidth, 240.0f, 1.0f)
-      ;
-    } else if(CONFIG.getConfig(LEGACY_WIDESCREEN_MODE_CONFIG.get()) == SubmapWidescreenMode.STRETCHED) {
-      this.flashTransforms
-        .scaling(368.0f, 240.0f, 1.0f)
-        .translate(0.0f, 0.0f, 30.0f)
-      ;
-    } else {
-      this.flashTransforms
-        .scaling(320.0f * (((float)RENDERER.getRenderWidth() / RENDERER.getRenderHeight()) / RENDERER.getNativeAspectRatio()), 240.0f, 1.0f)
-        .translate(0.0f, 0.0f, 30.0f)
-      ;
-    }
+    this.flashTransforms
+      .scaling(368.0f * RENDERER.getRenderAspectRatio() / RENDERER.getNativeAspectRatio(), 240.0f, 1.0f)
+      .translate(0.0f, 0.0f, 30.0f)
+    ;
 
     RENDERER.queueOrthoModel(RENDERER.renderBufferQuad, this.flashTransforms, QueuedModelStandard.class)
       .texture(RENDERER.getLastFrame())
