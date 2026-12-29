@@ -112,6 +112,7 @@ import legend.game.wmap.world.WorldMapTravelPosition;
 import legend.game.wmap.world.WorldMapTraversal;
 import legend.game.wmap.world.WorldMapTraversalState;
 import legend.game.wmap.world.WorldMapView;
+import legend.lodmod.LodEncounters;
 import legend.lodmod.LodEngineStateTypes;
 import legend.lodmod.LodMod;
 import org.apache.logging.log4j.LogManager;
@@ -2040,8 +2041,6 @@ public class WMap extends EngineState<WMap> {
       final WorldMapObjective objective = this.getWorldMapView().progression().objective();
       if(!Objects.equals(objective, this.renderedWorldMapObjective)) {
         this.renderedWorldMapObjective = objective;
-        this.shouldSetDestLabelMetrics = true;
-        this.destLabelName = null;
         this.destinationLabelStage_800c86f0 = 0;
         setTextAndTextboxesToUninitialized(7, 0);
       }
@@ -2056,7 +2055,6 @@ public class WMap extends EngineState<WMap> {
 
         final WorldMapLabelEvent labelEvent = this.resolveWorldMapLabel(WorldMapLabelEvent.Kind.OBJECTIVE, null, objective.label(), objective.x(), objective.y() - 8);
         if(!labelEvent.visible) {
-          this.destLabelName = null;
           this.destinationLabelStage_800c86f0 = 0;
           setTextAndTextboxesToUninitialized(7, 0);
           return;
@@ -2101,7 +2099,7 @@ public class WMap extends EngineState<WMap> {
           textbox.z_0c = 27;
 
           textZ_800bdf00 = (int)(textboxes_800be358[7].z_0c - 1);
-          renderText(placeName, textboxX, textboxY - lines.get() * 7 - 3, UI_WHITE_SHADOWED);
+          if(this.presentationProfile.supportsRetailLabels()) renderText(placeName, textboxX, textboxY - lines.get() * 7 - 3, UI_WHITE_SHADOWED);
         }
       }
     }
@@ -2509,7 +2507,7 @@ public class WMap extends EngineState<WMap> {
 
     //LAB_800d6950
     // Continent name
-    final WorldMapLabelEvent regionLabel = this.resolveWorldMapLabel(WorldMapLabelEvent.Kind.REGION, null, this.regionRenderer.regionLabel(), GPU.getOffsetX() - 80.0f, GPU.getOffsetY() - 92.0f);
+    final WorldMapLabelEvent regionLabel = this.resolveWorldMapLabel(WorldMapLabelEvent.Kind.REGION, null, this.regionRenderer.regionLabel(), centreScreenX_1f8003dc - 80.0f, centreScreenY_1f8003de - 92.0f);
     if(this.presentationProfile.supportsRetailLabels() && regionLabel.visible) {
       if(regionLabel.text.isEmpty() && this.getWorldMapRegion().hasLegacyTemplate()) {
         this.modelAndAnimData_800c66a8.mapOverlayTransforms.identity();
@@ -3529,7 +3527,6 @@ public class WMap extends EngineState<WMap> {
     }
 
     if(!this.coolonDestinationsAvailable[modelAndAnimData.coolonDestIndex_222]) {
-      this.coolonWarpDestLabelName = null;
       setTextAndTextboxesToUninitialized(7, 0);
       this.destinationLabelStage_800c86f0 = 0;
       return;
@@ -3557,7 +3554,6 @@ public class WMap extends EngineState<WMap> {
       final var destination = this.worldMapData.coolon().get(modelAndAnimData.coolonDestIndex_222).data();
       final WorldMapLabelEvent label = this.resolveWorldMapLabel(WorldMapLabelEvent.Kind.COOLON, destination.portal(), destination.label(), x, y - linesRef.get() * 7 - 3);
       if(!label.visible) {
-        this.coolonWarpDestLabelName = null;
         setTextAndTextboxesToUninitialized(7, 0);
         this.destinationLabelStage_800c86f0 = 0;
         return;
@@ -3604,7 +3600,7 @@ public class WMap extends EngineState<WMap> {
       textbox.z_0c = 19;
 
       textZ_800bdf00 = (int)(textboxes_800be358[7].z_0c - 1);
-      renderText(label.text, x, y - lines * 7 - 3, UI_WHITE_SHADOWED);
+      if(this.presentationProfile.supportsRetailLabels()) renderText(label.text, x, y - lines * 7 - 3, UI_WHITE_SHADOWED);
     }
     //LAB_800dcc0c
   }
@@ -5171,7 +5167,6 @@ public class WMap extends EngineState<WMap> {
 
       final WorldMapLabelEvent labelEvent = this.resolveWorldMapLabel(WorldMapLabelEvent.Kind.LOCATION, this.worldMap.definition().portal(label.locationIndex_04).id(), this.places_800f0234[place].name_00, x, y);
       if(!labelEvent.visible) {
-        this.startLabelNames[i] = null;
         this.startButtonLabelStages_800c86d4[i] = 0;
         setTextAndTextboxesToUninitialized(i, 0);
         continue;
@@ -5213,7 +5208,7 @@ public class WMap extends EngineState<WMap> {
         textbox.z_0c = i + 120;
 
         textZ_800bdf00 = (int)(textboxes_800be358[i].z_0c - 1);
-        renderText(placeName, x, y - lines.get() * 7 - 1, UI_WHITE_SHADOWED);
+        if(this.presentationProfile.supportsRetailLabels()) renderText(placeName, x, y - lines.get() * 7 - 1, UI_WHITE_SHADOWED);
      }
       //LAB_800e7590
     }
@@ -5577,7 +5572,9 @@ public class WMap extends EngineState<WMap> {
       if(this.isWorldMapTravelPending()) return;
       this.selectNewPathAtIntersection();
       if(this.isWorldMapTravelPending()) return;
-      this.handleMapTransitions();
+      if(this.modelAndAnimData_800c66a8.fastTravelTransitionMode_250 == FastTravelTransitionMode.NONE_0) {
+        this.handleMapTransitions();
+      }
       if(this.isWorldMapTravelPending()) return;
       this.updatePlayer();
       this.worldMapTraversal.synchronize(this, gameState_800babc8, this.worldMap.definition().route(this.mapState_800c6798.directionalPathIndex_12), this.worldMapTraversalProgress(), WorldMapTraversalEvent.Cause.WALK);

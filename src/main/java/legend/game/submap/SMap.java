@@ -259,7 +259,6 @@ public class SMap extends EngineState<SMap> {
   private int currentSubmapScene_800caaf8;
 
   private NewRootStruct newrootPtr_800cab04;
-  private final Object newrootLock = new Object();
 
   private final MapTransitionData4c mapTransitionData_800cab24 = new MapTransitionData4c();
   private int mapTransitionTicks_800cab28;
@@ -3998,6 +3997,8 @@ public class SMap extends EngineState<SMap> {
   }
 
   public void mapTransition(final SubmapLoader<?> submapLoader) {
+    this.submapProvider = RetailSubmapProvider.ID;
+    this.submapData = new MapTag();
     this.submapLoader = submapLoader;
     this.smapLoadingStage_800cb430 = SubmapState.CHANGE_SUBMAP_4;
   }
@@ -4211,7 +4212,9 @@ public class SMap extends EngineState<SMap> {
         submapEnvState_80052c44 = SubmapEnvState.CHECK_TRANSITIONS_1_2;
         this.currentSubmapScene_800caaf8 = submapScene_80052c34;
 
-        this.submap = provider.create(new SubmapLoadingContext(this, submapCut_80052c30, provider.retailBootstrap() ? this.newrootPtr_800cab04 : null, this.screenOffset_800cb568, this.collisionGeometry_800cbe08, this.submapLifetime), this.submapData.clone());
+        this.submap = this.submapProvider.equals(RetailSubmapProvider.ID)
+          ? this.submapLoader.make(this, this.newrootPtr_800cab04, this.screenOffset_800cb568, this.collisionGeometry_800cbe08)
+          : provider.create(new SubmapLoadingContext(this, submapCut_80052c30, provider.retailBootstrap() ? this.newrootPtr_800cab04 : null, this.screenOffset_800cb568, this.collisionGeometry_800cbe08, this.submapLifetime), this.submapData.clone());
         this.submapLifetime.own(this.submap::unload);
         this.submap.readDestinationData(this.submapData);
 

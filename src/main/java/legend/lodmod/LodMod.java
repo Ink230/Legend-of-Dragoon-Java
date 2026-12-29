@@ -1080,32 +1080,32 @@ public class LodMod {
     }
   }
   @EventListener
-  public static void registerWorldMapStoryPresets(final RegisterWorldMapStoryPresetsEvent event) {
+  public void registerWorldMapStoryPresets(final RegisterWorldMapStoryPresetsEvent event) {
     LodWorldMapTravelData.register(event);
   }
 
   @EventListener
-  public static void registerWorldMapCoolonDestinations(final RegisterWorldMapCoolonDestinationsEvent event) {
+  public void registerWorldMapCoolonDestinations(final RegisterWorldMapCoolonDestinationsEvent event) {
     LodWorldMapTravelData.register(event);
   }
 
   @EventListener
-  public static void registerWorldMapTeleportLinks(final RegisterWorldMapTeleportLinksEvent event) {
+  public void registerWorldMapTeleportLinks(final RegisterWorldMapTeleportLinksEvent event) {
     LodWorldMapTravelData.register(event);
   }
 
   @EventListener
-  public static void registerWorldMapEncounterPools(final RegisterWorldMapEncounterPoolsEvent event) {
+  public void registerWorldMapEncounterPools(final RegisterWorldMapEncounterPoolsEvent event) {
     LodWorldMapTravelData.register(event);
   }
 
   @EventListener
-  public static void registerWorldMapPresentationProfiles(final RegisterWorldMapPresentationProfilesEvent event) {
+  public void registerWorldMapPresentationProfiles(final RegisterWorldMapPresentationProfilesEvent event) {
     LodWorldMapPresentationData.register(event);
   }
 
   @EventListener
-  public static void registerWorldMapBehaviours(final RegisterWorldMapBehavioursEvent event) {
+  public void registerWorldMapBehaviours(final RegisterWorldMapBehavioursEvent event) {
     LodWorldMapPresentationData.register(event);
   }
 }

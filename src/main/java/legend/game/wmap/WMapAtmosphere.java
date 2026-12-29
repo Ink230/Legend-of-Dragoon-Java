@@ -17,7 +17,6 @@ final class WMapAtmosphere {
       final WmapSmokeInstance60 smoke = instances[i];
 
       //LAB_800eb9d4
-      GsInitCoordinate2(null, smoke.coord2_00);
 
       //LAB_800eba0c
       //LAB_800ebaa0
